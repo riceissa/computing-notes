@@ -7,7 +7,7 @@ Everything else I've installed is below:
 
 ```bash
 # General tools; some of these (tmux and ripgrep?) might already be in the base
-# Fedora Workstation install
+# Fedora Workstation install or pulled in by Neovim or something
 sudo dnf install vim-X11 neovim fzf htop tmux newsboat kitty emacs cloc ctags ripgrep
 
 # I uninstall gnome-tweaks once I make the changes I want to make
