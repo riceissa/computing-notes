@@ -31,32 +31,37 @@ A few notes:
 
 Let's say I have a folder called `Music` on one of my backup drives, and another folder that is also called `Music` on another backup drive.
 These folders probably started out the same, and in fact one of them may have been the basis of the other.
+Or maybe they're totally unrelated, but they have similar enough subfolder structure.
 It would be nice to merge these two folders so that there is just one master music collection.
-Also, rsync's usual detection of "same file" via combination of filename and timestamps may not work since some of the files maybe previously got copied without preserving timestamps; so using checksums to verify which files are the same or different is necessary.
-Here's how I've been doing this so far:
+Also, rsync's usual detection of same files via combination of filename and timestamps may not work since some of the files maybe previously got copied without preserving timestamps; so using checksums to verify which files are the same or different is necessary.
+Here's how I've been doing this so far.
+
+First, run the following to find out if there are any files in `/source/Music/` that aren't in `/dest/Music/`, and also to find any conflicts (same filename with different contents):
 
 ```bash
-rsync -rcv --dry-run --itemize-changes /older/Music/ /newer/Music/
+# The trailing / in the path is very important
+rsync -rci --dry-run /source/Music/ /dest/Music/
 ```
 
-Above:
-
-- `/older/Music/` is the path to the music folder that is probably older, i.e., the folder that you want to copy _from_.
-- `/newer/Music/` is the music folder that is probably newer, i.e., the music folder that you are copying _to_, the one that is going to become the "master" music collection.
-- The trailing `/` in the path is important; it tells rsync to match the folders up and only compare what's inside.
-  Without the slash on the source (older), it would try to copy the entire Music folder into the destination, so that you'd end up with `/newer/Music/Music`.
-
-The `--dry-run` flag means that rsync will just print out what it _would_ do without actually doing anything.
 This makes it possible to review the changes and possibly make some adjustments.
 The output will have things like:
 
 ```
-cd+++++++++
->f+++++++++
->f..to.....
->f..T......
+cd+++++++++  -- new directory, does not exist at dest?
+>f+++++++++  -- new file, does not exist at dest
+>fcsT......  -- file contents and size differ
+>fc.T......  -- file contents differ (same size)
 ```
 
-t/T and o generally mean that the owner/timestamps have changed, which I don't really care about since copying stuff to/from Linux and Windows generally destroys permissions anyway (for things where permissions actually matter, follow the steps in the previous section and create a tarball with archival options).
-The ones with the `+++` are actually new files.
-The `-c` flag in rsync means that we identify files based on the file path and a checksum, so it tells rsync that we only care about the contents of the files.
+If the output is blank, that means `/source/Music/` does not contain anything new.
+
+Then, to actually copy the files:
+
+```bash
+# The trailing / in the path is very important
+rsync -ai --ignore-existing --progress /source/Music/ /dest/Music/
+```
+
+If there are files with the same name (and same or different contents), the version at destination is kept.
+Files that are only in source are copied over.
+Files that are only in dest are kept.
